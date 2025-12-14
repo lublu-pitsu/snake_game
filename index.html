@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.7</title>
+</head>
+<body>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1, h2 {
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        button {
+            min-width: 180px;
+            padding: 18px;
+            background: linear-gradient(135deg, #5A98D0, #356EAD);
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            line-height: 1;
+            text-align: center;
+            color: #FFFFFF;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(16, 112, 177, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(16, 112, 177, 0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .result {
+            background-color: #e8f4fc;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            min-height: 20px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #E0E0E0;
+            box-sizing: border-box;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+            margin-bottom: 15px;
+        }
+
+        .form-input:focus {
+            border-color: #5A98D0;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(90, 152, 208, 0.1);
+            outline: none;
+        }
+
+        .form-input:hover {
+            border-color: #5A98D0;
+        }
+
+        .canvas-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        canvas {
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            max-width: 100%;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #e8f4fc;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .shape-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .shape {
+            width: 80px;
+            height: 80px;
+            background-color: #dc3545;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .shape.square {
+            border-radius: 0;
+        }
+
+        .shape.green {
+            background-color: #28a745;
+        }
+
+        .autocomplete-suggestions {
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: -10px;
+            position: absolute;
+            background-color: white;
+            width: calc(100% - 40px);
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .suggestion-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background-color: #f0f7ff;
+        }
+
+        .autocomplete-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .mouse-trail {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #5A98D0;
+            pointer-events: none;
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .task-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .games-section {
+            margin-top: 40px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .games-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        @media (max-width: 900px) {
+            .games-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .game-section {
+            padding: 25px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mouse-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .speed-display {
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        .time-selector {
+            margin: 10px 0;
+        }
+
+        .time-selector select {
+            padding: 8px 15px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #f8fafc;
+        }
+
+        /* Стили для мобильного управления */
+        .mobile-controls {
+            display: none;
+            margin-top: 25px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .mobile-controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            justify-items: center;
+            align-items: center;
+        }
+
+        .mobile-controls button {
+            width: 70px;
+            height: 70px;
+            min-width: unset;
+            font-size: 24px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mobile-controls .up {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .mobile-controls .left {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .mobile-controls .right {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        .mobile-controls .down {
+            grid-column: 2;
+            grid-row: 3;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            .game-info {
+                font-size: 16px;
+                padding: 12px;
+            }
+            
+            .controls {
+                flex-direction: row;
+                justify-content: center;
+            }
+            
+            button {
+                min-width: 140px;
+                padding: 15px;
+                font-size: 14px;
+            }
+            
+            .mobile-controls {
+                display: block;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .game-section {
+                padding: 15px;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                max-width: 280px;
+            }
+            
+            .mobile-controls button {
+                width: 60px;
+                height: 60px;
+                font-size: 20px;
+            }
+        }
+    </style>
+    <div class="games-section">
+        <div class="games-container">
+            <div class="game-section">
+                <h2>Змейка</h2>
+                <p>Управление: стрелки на клавиатуре. Избегайте столкновений с границами и своим телом.</p>
+                <div class="canvas-container">
+                    <canvas id="snakeCanvas" width="600" height="600"></canvas>
+                    <div class="game-info">
+                        <div>Уровень: <span id="snakeLevel">1</span></div>
+                        <div>Очки: <span id="snakeScore">0</span></div>
+                        <div>Скорость: <span id="snakeSpeed">1</span></div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button id="btnStartSnake">Старт</button>
+                    <button id="btnPauseSnake">Пауза</button>
+                    <button id="btnResetSnake">Сброс</button>
+                </div>
+                
+                <!-- Мобильное управление -->
+                <div class="mobile-controls">
+                    <div class="mobile-controls-grid">
+                        <button class="mobile-control up">↑</button>
+                        <button class="mobile-control left">←</button>
+                        <button class="mobile-control right">→</button>
+                        <button class="mobile-control down">↓</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const snakeCanvas = document.getElementById('snakeCanvas');
+        const snakeCtx = snakeCanvas.getContext('2d');
+        const btnStartSnake = document.getElementById('btnStartSnake');
+        const btnPauseSnake = document.getElementById('btnPauseSnake');
+        const btnResetSnake = document.getElementById('btnResetSnake');
+        const mobileControls = document.querySelectorAll('.mobile-control');
+
+        const snakeLevelElement = document.getElementById('snakeLevel');
+        const snakeScoreElement = document.getElementById('snakeScore');
+        const snakeSpeedElement = document.getElementById('snakeSpeed');
+
+        let snakeGameActive = false;
+        let snakeGamePaused = false;
+        let snakeGameInterval;
+        let snakeSpeed = 5;
+        let snakeScore = 0;
+        let snakeLevel = 1;
+
+        const gridSize = 20;
+        let snake = [
+            {x: 15, y: 15},
+            {x: 14, y: 15},
+            {x: 13, y: 15}
+        ];
+        let snakeDirection = {x: 1, y: 0};
+        let food = {x: 20, y: 20};
+
+        function generateFood() {
+            food = {
+                x: Math.floor(Math.random() * (snakeCanvas.width / gridSize)),
+                y: Math.floor(Math.random() * (snakeCanvas.height / gridSize))
+            };
+            
+            for (let segment of snake) {
+                if (segment.x === food.x && segment.y === food.y) {
+                    generateFood();
+                    break;
+                }
+            }
+        }
+
+        function drawSnakeGame() {
+            snakeCtx.fillStyle = '#f8fafc';
+            snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+            
+            snakeCtx.strokeStyle = '#e0e0e0';
+            snakeCtx.lineWidth = 0.5;
+            
+            for (let x = 0; x < snakeCanvas.width; x += gridSize) {
+                snakeCtx.beginPath();
+                snakeCtx.moveTo(x, 0);
+                snakeCtx.lineTo(x, snakeCanvas.height);
+                snakeCtx.stroke();
+            }
+            
+            for (let y = 0; y < snakeCanvas.height; y += gridSize) {
+                snakeCtx.beginPath();
+                snakeCtx.moveTo(0, y);
+                snakeCtx.lineTo(snakeCanvas.width, y);
+                snakeCtx.stroke();
+            }
+            
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    snakeCtx.fillStyle = '#2c3e50';
+                } else {
+                    const colorValue = 150 + Math.min(100, index * 5);
+                    snakeCtx.fillStyle = `rgb(90, ${colorValue}, 208)`;
+                }
+                
+                snakeCtx.fillRect(
+                    segment.x * gridSize, 
+                    segment.y * gridSize, 
+                    gridSize - 1, 
+                    gridSize - 1
+                );
+                
+                if (index === 0) {
+                    snakeCtx.strokeStyle = '#ffffff';
+                    snakeCtx.lineWidth = 1;
+                    snakeCtx.strokeRect(
+                        segment.x * gridSize + 2, 
+                        segment.y * gridSize + 2, 
+                        gridSize - 5, 
+                        gridSize - 5
+                    );
+                }
+            });
+            
+            snakeCtx.fillStyle = '#dc3545';
+            snakeCtx.beginPath();
+            snakeCtx.arc(
+                food.x * gridSize + gridSize / 2,
+                food.y * gridSize + gridSize / 2,
+                gridSize / 2 - 2,
+                0,
+                Math.PI * 2
+            );
+            snakeCtx.fill();
+            
+            snakeCtx.fillStyle = '#ffc107';
+            snakeCtx.beginPath();
+            snakeCtx.arc(
+                food.x * gridSize + gridSize / 2 - 3,
+                food.y * gridSize + gridSize / 2 - 3,
+                3,
+                0,
+                Math.PI * 2
+            );
+            snakeCtx.fill();
+            
+            snakeCtx.beginPath();
+            snakeCtx.arc(
+                food.x * gridSize + gridSize / 2 + 3,
+                food.y * gridSize + gridSize / 2 - 3,
+                2,
+                0,
+                Math.PI * 2
+            );
+            snakeCtx.fill();
+        }
+
+        function updateSnakeGame() {
+            if (snakeGamePaused || !snakeGameActive) return;
+            
+            const head = {x: snake[0].x + snakeDirection.x, y: snake[0].y + snakeDirection.y};
+            
+            if (
+                head.x < 0 || head.x >= snakeCanvas.width / gridSize ||
+                head.y < 0 || head.y >= snakeCanvas.height / gridSize
+            ) {
+                resetSnakeGame();
+                alert('Игра окончена! Вы столкнулись со стеной.');
+                return;
+            }
+            
+            for (let segment of snake) {
+                if (segment.x === head.x && segment.y === head.y) {
+                    resetSnakeGame();
+                    alert('Игра окончена! Вы столкнулись с собой.');
+                    return;
+                }
+            }
+            
+            snake.unshift(head);
+            
+            if (head.x === food.x && head.y === food.y) {
+                snakeScore += 10;
+                snakeScoreElement.textContent = snakeScore;
+                
+                if (snakeScore % 50 === 0) {
+                    snakeLevel++;
+                    snakeLevelElement.textContent = snakeLevel;
+                    
+                    if (snakeLevel % 2 === 0 && snakeSpeed < 15) {
+                        snakeSpeed += 1;
+                        snakeSpeedElement.textContent = snakeSpeed;
+                        
+                        clearInterval(snakeGameInterval);
+                        snakeGameInterval = setInterval(updateSnakeGame, 1000 / snakeSpeed);
+                    }
+                }
+                
+                generateFood();
+            } else {
+                snake.pop();
+            }
+            
+            drawSnakeGame();
+        }
+
+        function startSnakeGame() {
+            if (snakeGameActive) return;
+            
+            snakeGameActive = true;
+            snakeGamePaused = false;
+            btnStartSnake.textContent = 'Игра запущена';
+            btnStartSnake.disabled = true;
+            
+            snakeGameInterval = setInterval(updateSnakeGame, 1000 / snakeSpeed);
+            drawSnakeGame();
+        }
+
+        function pauseSnakeGame() {
+            if (!snakeGameActive) return;
+            
+            snakeGamePaused = !snakeGamePaused;
+            btnPauseSnake.textContent = snakeGamePaused ? 'Продолжить' : 'Пауза';
+        }
+
+        function resetSnakeGame() {
+            snakeGameActive = false;
+            snakeGamePaused = false;
+            clearInterval(snakeGameInterval);
+            
+            snake = [
+            {x: 15, y: 15},
+            {x: 14, y: 15},
+            {x: 13, y: 15}
+        ];
+            snakeDirection = {x: 1, y: 0};
+            snakeScore = 0;
+            snakeLevel = 1;
+            snakeSpeed = 5;
+            
+            snakeLevelElement.textContent = snakeLevel;
+            snakeScoreElement.textContent = snakeScore;
+            snakeSpeedElement.textContent = snakeSpeed;
+            
+            btnStartSnake.textContent = 'Старт';
+            btnStartSnake.disabled = false;
+            btnPauseSnake.textContent = 'Пауза';
+            
+            generateFood();
+            drawSnakeGame();
+        }
+
+        // Обработчики для мобильного управления
+        mobileControls.forEach(button => {
+            button.addEventListener('click', function() {
+                if (!snakeGameActive || snakeGamePaused) return;
+                
+                const direction = this.textContent;
+                switch(direction) {
+                    case '↑':
+                        if (snakeDirection.y !== 1) {
+                            snakeDirection = {x: 0, y: -1};
+                        }
+                        break;
+                    case '↓':
+                        if (snakeDirection.y !== -1) {
+                            snakeDirection = {x: 0, y: 1};
+                        }
+                        break;
+                    case '←':
+                        if (snakeDirection.x !== 1) {
+                            snakeDirection = {x: -1, y: 0};
+                        }
+                        break;
+                    case '→':
+                        if (snakeDirection.x !== -1) {
+                            snakeDirection = {x: 1, y: 0};
+                        }
+                        break;
+                }
+            });
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (!snakeGameActive || snakeGamePaused) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (snakeDirection.y !== 1) {
+                        snakeDirection = {x: 0, y: -1};
+                    }
+                    break;
+                case 'ArrowDown':
+                    if (snakeDirection.y !== -1) {
+                        snakeDirection = {x: 0, y: 1};
+                    }
+                    break;
+                case 'ArrowLeft':
+                    if (snakeDirection.x !== 1) {
+                        snakeDirection = {x: -1, y: 0};
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (snakeDirection.x !== -1) {
+                        snakeDirection = {x: 1, y: 0};
+                    }
+                    break;
+            }
+        });
+
+        btnStartSnake.addEventListener('click', startSnakeGame);
+        btnPauseSnake.addEventListener('click', pauseSnakeGame);
+        btnResetSnake.addEventListener('click', resetSnakeGame);
+        generateFood();
+        drawSnakeGame();
+    </script>
+</body>
+</html>
