@@ -188,10 +188,11 @@
             flex-wrap: wrap;
             justify-content: center;
             width: 100%;
+            position: relative;
         }
 
         .hidden {
-            display: none;
+            display: none !important;
         }
 
         .task-section {
@@ -316,6 +317,20 @@
             grid-row: 3;
         }
 
+        /* Стили для активной игры */
+        .game-active .start-reset-controls {
+            display: none !important;
+        }
+
+        .game-active .pause-controls {
+            display: flex !important;
+        }
+
+        .pause-controls {
+            display: none;
+            gap: 15px;
+        }
+
         @media (max-width: 768px) {
             body {
                 padding: 15px;
@@ -374,19 +389,24 @@
         <div class="games-container">
             <div class="game-section">
                 <h2>Змейка</h2>
-                <p>Управление: стрелки на клавиатуре. Избегайте столкновений с границами и своим телом.</p>
+                <p>Избегайте столкновений с границами и своим телом.</p>
                 <div class="canvas-container">
-                    <canvas id="snakeCanvas" width="600" height="600"></canvas>
                     <div class="game-info">
                         <div>Уровень: <span id="snakeLevel">1</span></div>
                         <div>Очки: <span id="snakeScore">0</span></div>
                         <div>Скорость: <span id="snakeSpeed">1</span></div>
                     </div>
+                    <canvas id="snakeCanvas" width="800" height="800"></canvas>
                 </div>
                 <div class="controls">
-                    <button id="btnStartSnake">Старт</button>
-                    <button id="btnPauseSnake">Пауза</button>
-                    <button id="btnResetSnake">Сброс</button>
+                    <div class="start-reset-controls">
+                        <button id="btnStartSnake">Старт</button>
+                        <button id="btnResetSnake">Сброс</button>
+                    </div>
+                    <div class="pause-controls">
+                        <button id="btnPauseSnake">Пауза</button>
+                        <button id="btnEndGame">Завершить игру</button>
+                    </div>
                 </div>
                 
                 <!-- Мобильное управление -->
@@ -407,6 +427,7 @@
         const btnStartSnake = document.getElementById('btnStartSnake');
         const btnPauseSnake = document.getElementById('btnPauseSnake');
         const btnResetSnake = document.getElementById('btnResetSnake');
+        const btnEndGame = document.getElementById('btnEndGame');
         const mobileControls = document.querySelectorAll('.mobile-control');
 
         const snakeLevelElement = document.getElementById('snakeLevel');
@@ -416,18 +437,21 @@
         let snakeGameActive = false;
         let snakeGamePaused = false;
         let snakeGameInterval;
-        let snakeSpeed = 5;
+        let snakeSpeed = 5; // начальная скорость
         let snakeScore = 0;
         let snakeLevel = 1;
 
-        const gridSize = 20;
+        // Уменьшаем количество клеток для большего визуального размера
+        const gridSize = 40; // Было 20, стало 40 - клетки в 2 раза больше
         let snake = [
-            {x: 15, y: 15},
-            {x: 14, y: 15},
-            {x: 13, y: 15}
+            {x: 10, y: 10},
+            {x: 9, y: 10},
+            {x: 8, y: 10}
         ];
         let snakeDirection = {x: 1, y: 0};
-        let food = {x: 20, y: 20};
+        let nextDirection = {x: 1, y: 0}; // Следующее запрошенное направление
+        let lastDirection = {x: 1, y: 0}; // Последнее принятое направление
+        let food = {x: 15, y: 15};
 
         function generateFood() {
             food = {
@@ -435,6 +459,7 @@
                 y: Math.floor(Math.random() * (snakeCanvas.height / gridSize))
             };
             
+            // Проверяем, чтобы еда не появилась на змейке
             for (let segment of snake) {
                 if (segment.x === food.x && segment.y === food.y) {
                     generateFood();
@@ -444,9 +469,11 @@
         }
 
         function drawSnakeGame() {
+            // Очищаем canvas
             snakeCtx.fillStyle = '#f8fafc';
             snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
             
+            // Рисуем сетку
             snakeCtx.strokeStyle = '#e0e0e0';
             snakeCtx.lineWidth = 0.5;
             
@@ -464,10 +491,13 @@
                 snakeCtx.stroke();
             }
             
+            // Рисуем змейку
             snake.forEach((segment, index) => {
                 if (index === 0) {
+                    // Голова змейки
                     snakeCtx.fillStyle = '#2c3e50';
                 } else {
+                    // Тело змейки
                     const colorValue = 150 + Math.min(100, index * 5);
                     snakeCtx.fillStyle = `rgb(90, ${colorValue}, 208)`;
                 }
@@ -479,35 +509,39 @@
                     gridSize - 1
                 );
                 
+                // Добавляем границы для головы
                 if (index === 0) {
                     snakeCtx.strokeStyle = '#ffffff';
-                    snakeCtx.lineWidth = 1;
+                    snakeCtx.lineWidth = 2;
                     snakeCtx.strokeRect(
                         segment.x * gridSize + 2, 
                         segment.y * gridSize + 2, 
                         gridSize - 5, 
                         gridSize - 5
                     );
+                    snakeCtx.fill();
                 }
             });
             
+            // Рисуем еду (больше и детальнее)
             snakeCtx.fillStyle = '#dc3545';
             snakeCtx.beginPath();
             snakeCtx.arc(
                 food.x * gridSize + gridSize / 2,
                 food.y * gridSize + gridSize / 2,
-                gridSize / 2 - 2,
+                gridSize / 2 - 4,
                 0,
                 Math.PI * 2
             );
             snakeCtx.fill();
             
+            // Добавляем детали к еде
             snakeCtx.fillStyle = '#ffc107';
             snakeCtx.beginPath();
             snakeCtx.arc(
-                food.x * gridSize + gridSize / 2 - 3,
-                food.y * gridSize + gridSize / 2 - 3,
-                3,
+                food.x * gridSize + gridSize / 2 - gridSize * 0.2,
+                food.y * gridSize + gridSize / 2 - gridSize * 0.2,
+                gridSize * 0.15,
                 0,
                 Math.PI * 2
             );
@@ -515,9 +549,9 @@
             
             snakeCtx.beginPath();
             snakeCtx.arc(
-                food.x * gridSize + gridSize / 2 + 3,
-                food.y * gridSize + gridSize / 2 - 3,
-                2,
+                food.x * gridSize + gridSize / 2 + gridSize * 0.2,
+                food.y * gridSize + gridSize / 2 - gridSize * 0.2,
+                gridSize * 0.1,
                 0,
                 Math.PI * 2
             );
@@ -527,39 +561,56 @@
         function updateSnakeGame() {
             if (snakeGamePaused || !snakeGameActive) return;
             
+            // Обновляем направление на основе следующего запрошенного направления
+            // Проверяем, не является ли следующее направление противоположным текущему
+            if ((nextDirection.x !== 0 && snakeDirection.x === 0) || 
+                (nextDirection.y !== 0 && snakeDirection.y === 0)) {
+                // Разрешено изменение направления по горизонтали/вертикали
+                snakeDirection = {...nextDirection};
+            }
+            
+            // Двигаем змейку
             const head = {x: snake[0].x + snakeDirection.x, y: snake[0].y + snakeDirection.y};
             
+            // Сохраняем текущее направление для проверок
+            lastDirection = {...snakeDirection};
+            
+            // Проверяем столкновение с границами
             if (
                 head.x < 0 || head.x >= snakeCanvas.width / gridSize ||
                 head.y < 0 || head.y >= snakeCanvas.height / gridSize
             ) {
-                resetSnakeGame();
-                alert('Игра окончена! Вы столкнулись со стеной.');
+                endSnakeGame('Игра окончена! Вы столкнулись со стеной.');
                 return;
             }
             
+            // Проверяем столкновение с собой
             for (let segment of snake) {
                 if (segment.x === head.x && segment.y === head.y) {
-                    resetSnakeGame();
-                    alert('Игра окончена! Вы столкнулись с собой.');
+                    endSnakeGame('Игра окончена! Вы столкнулись с собой.');
                     return;
                 }
             }
             
+            // Добавляем новую голову
             snake.unshift(head);
             
+            // Проверяем, съела ли змейка еду
             if (head.x === food.x && head.y === food.y) {
                 snakeScore += 10;
                 snakeScoreElement.textContent = snakeScore;
                 
+                // Каждые 50 очков повышаем уровень
                 if (snakeScore % 50 === 0) {
                     snakeLevel++;
                     snakeLevelElement.textContent = snakeLevel;
                     
+                    // Увеличиваем скорость каждые 2 уровня
                     if (snakeLevel % 2 === 0 && snakeSpeed < 15) {
                         snakeSpeed += 1;
                         snakeSpeedElement.textContent = snakeSpeed;
                         
+                        // Перезапускаем игровой цикл с новой скоростью
                         clearInterval(snakeGameInterval);
                         snakeGameInterval = setInterval(updateSnakeGame, 1000 / snakeSpeed);
                     }
@@ -567,6 +618,7 @@
                 
                 generateFood();
             } else {
+                // Удаляем хвост, если не съели еду
                 snake.pop();
             }
             
@@ -578,8 +630,9 @@
             
             snakeGameActive = true;
             snakeGamePaused = false;
-            btnStartSnake.textContent = 'Игра запущена';
-            btnStartSnake.disabled = true;
+            
+            // Показываем кнопки паузы и завершения игры, скрываем старт и сброс
+            document.querySelector('.game-section').classList.add('game-active');
             
             snakeGameInterval = setInterval(updateSnakeGame, 1000 / snakeSpeed);
             drawSnakeGame();
@@ -592,17 +645,31 @@
             btnPauseSnake.textContent = snakeGamePaused ? 'Продолжить' : 'Пауза';
         }
 
+        function endSnakeGame(message = '') {
+            if (message) {
+                setTimeout(() => {
+                    alert(message);
+                }, 100);
+            }
+            resetSnakeGame();
+        }
+
         function resetSnakeGame() {
             snakeGameActive = false;
             snakeGamePaused = false;
             clearInterval(snakeGameInterval);
             
+            // Скрываем кнопки паузы и завершения игры, показываем старт и сброс
+            document.querySelector('.game-section').classList.remove('game-active');
+            
             snake = [
-            {x: 15, y: 15},
-            {x: 14, y: 15},
-            {x: 13, y: 15}
-        ];
+                {x: 10, y: 10},
+                {x: 9, y: 10},
+                {x: 8, y: 10}
+            ];
             snakeDirection = {x: 1, y: 0};
+            nextDirection = {x: 1, y: 0};
+            lastDirection = {x: 1, y: 0};
             snakeScore = 0;
             snakeLevel = 1;
             snakeSpeed = 5;
@@ -611,8 +678,6 @@
             snakeScoreElement.textContent = snakeScore;
             snakeSpeedElement.textContent = snakeSpeed;
             
-            btnStartSnake.textContent = 'Старт';
-            btnStartSnake.disabled = false;
             btnPauseSnake.textContent = 'Пауза';
             
             generateFood();
@@ -627,23 +692,23 @@
                 const direction = this.textContent;
                 switch(direction) {
                     case '↑':
-                        if (snakeDirection.y !== 1) {
-                            snakeDirection = {x: 0, y: -1};
+                        if (lastDirection.y !== 1) { // Не позволяем нажать вниз, если движемся вверх
+                            nextDirection = {x: 0, y: -1};
                         }
                         break;
                     case '↓':
-                        if (snakeDirection.y !== -1) {
-                            snakeDirection = {x: 0, y: 1};
+                        if (lastDirection.y !== -1) {
+                            nextDirection = {x: 0, y: 1};
                         }
                         break;
                     case '←':
-                        if (snakeDirection.x !== 1) {
-                            snakeDirection = {x: -1, y: 0};
+                        if (lastDirection.x !== 1) {
+                            nextDirection = {x: -1, y: 0};
                         }
                         break;
                     case '→':
-                        if (snakeDirection.x !== -1) {
-                            snakeDirection = {x: 1, y: 0};
+                        if (lastDirection.x !== -1) {
+                            nextDirection = {x: 1, y: 0};
                         }
                         break;
                 }
@@ -653,33 +718,38 @@
         document.addEventListener('keydown', function(e) {
             if (!snakeGameActive || snakeGamePaused) return;
             
+            // Не позволяем развернуться на 180 градусов
             switch(e.key) {
                 case 'ArrowUp':
-                    if (snakeDirection.y !== 1) {
-                        snakeDirection = {x: 0, y: -1};
+                    if (lastDirection.y !== 1) { // Не позволяем нажать вниз, если движемся вверх
+                        nextDirection = {x: 0, y: -1};
                     }
                     break;
                 case 'ArrowDown':
-                    if (snakeDirection.y !== -1) {
-                        snakeDirection = {x: 0, y: 1};
+                    if (lastDirection.y !== -1) { // Не позволяем нажать вверх, если движемся вниз
+                        nextDirection = {x: 0, y: 1};
                     }
                     break;
                 case 'ArrowLeft':
-                    if (snakeDirection.x !== 1) {
-                        snakeDirection = {x: -1, y: 0};
+                    if (lastDirection.x !== 1) { // Не позволяем нажать вправо, если движемся влево
+                        nextDirection = {x: -1, y: 0};
                     }
                     break;
                 case 'ArrowRight':
-                    if (snakeDirection.x !== -1) {
-                        snakeDirection = {x: 1, y: 0};
+                    if (lastDirection.x !== -1) { // Не позволяем нажать влево, если движемся вправо
+                        nextDirection = {x: 1, y: 0};
                     }
                     break;
             }
         });
 
+        // Обработчики кнопок
         btnStartSnake.addEventListener('click', startSnakeGame);
         btnPauseSnake.addEventListener('click', pauseSnakeGame);
         btnResetSnake.addEventListener('click', resetSnakeGame);
+        btnEndGame.addEventListener('click', () => endSnakeGame('Игра завершена!'));
+
+        // Инициализация игры
         generateFood();
         drawSnakeGame();
     </script>
